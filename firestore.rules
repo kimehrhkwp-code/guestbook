@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny all paths.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNonEmptyBoundedString(val, minLen, maxLen) {
+      return val is string
+        && val.size() >= minLen
+        && val.size() <= maxLen
+        && val.trim().size() >= minLen;
+    }
+
+    function isValidBoardPost(data) {
+      return data.keys().hasAll(['title', 'name', 'content', 'createdAt'])
+        && data.keys().hasOnly(['title', 'name', 'content', 'createdAt'])
+        && isNonEmptyBoundedString(data.title, 1, 100)
+        && isNonEmptyBoundedString(data.name, 1, 40)
+        && isNonEmptyBoundedString(data.content, 1, 3000)
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    match /posts/{postId} {
+      // Public read access for the no-login board (no PII stored).
+      allow get: if isValidId(postId);
+      allow list: if request.query.limit != null
+        && request.query.limit >= 1
+        && request.query.limit <= 100;
+
+      // Public append-only creation with strict schema and server-time checks.
+      allow create: if isValidId(postId) && isValidBoardPost(incoming());
+
+      // Posts are immutable from clients to protect existing entries.
+      allow update, delete: if false;
+    }
+  }
+}

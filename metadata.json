@@ -1,0 +1,6 @@
+{
+  "name": "오두막 방명록",
+  "description": "로그인 없이 누구나 짧은 안부와 마음을 남길 수 있는 심플하고 따뜻한 한 줄 방명록입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
